@@ -412,7 +412,31 @@ input {
   text-align: right;
 }
 
+.hud__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.hud__head--right {
+  justify-content: flex-end;
+}
+
+.hud__level {
+  flex: 0 0 auto;
+  display: inline-block;
+  padding: 1px 7px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-small);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  vertical-align: middle;
+}
+
 .hud__name {
+  min-width: 0;
   font-weight: 800;
   font-size: 0.85rem;
   white-space: nowrap;

@@ -101,21 +101,21 @@
 
       <div class="hud">
         <div class="hud__side">
-          <p class="hud__name" id="hero-name">Jago</p>
-          <div class="hp" id="hero-hp" role="progressbar" aria-label="Nyawa petarungmu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <p class="hud__head"><span class="hud__name" id="hero-name">Satria Pedang</span></p>
+          <div class="hp" id="hero-hp" role="progressbar" aria-label="Nyawa petarungmu" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120">
             <span class="hp__fill" id="hero-hp-fill" style="width:100%"></span>
           </div>
-          <p class="hp__num" id="hero-hp-num">100</p>
+          <p class="hp__num" id="hero-hp-num">120</p>
         </div>
 
         <p class="hud__vs">duel</p>
 
         <div class="hud__side hud__side--right">
-          <p class="hud__name" id="enemy-name">Raksasa Batu</p>
-          <div class="hp hp--enemy" id="enemy-hp" role="progressbar" aria-label="Nyawa lawan" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120">
+          <p class="hud__head hud__head--right"><span class="hud__name" id="enemy-name">Orc Gada</span><span class="hud__level" id="enemy-level" hidden></span></p>
+          <div class="hp hp--enemy" id="enemy-hp" role="progressbar" aria-label="Nyawa lawan" aria-valuemin="0" aria-valuemax="150" aria-valuenow="150">
             <span class="hp__fill hp__fill--enemy" id="enemy-hp-fill" style="width:100%"></span>
           </div>
-          <p class="hp__num" id="enemy-hp-num">120</p>
+          <p class="hp__num" id="enemy-hp-num">150</p>
         </div>
       </div>
 
@@ -170,7 +170,7 @@
         </div>
 
         <details class="review">
-          <summary>Lihat semua soal</summary>
+          <summary>Lihat soal yang sudah dikerjakan</summary>
           <ol class="review__list" id="review-list"></ol>
         </details>
 
@@ -182,7 +182,6 @@
 
   <footer class="footer">
     <p>Latihan berjalan di perangkat ini saja. Tanpa akun, tanpa data yang dikirim.</p>
-    <p>Made by Ms. Matull</p>
   </footer>
 
   <div class="overlay" id="quit-overlay" hidden>

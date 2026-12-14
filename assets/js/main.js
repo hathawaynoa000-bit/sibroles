@@ -7,11 +7,21 @@
 (() => {
   "use strict";
 
-  const TOTAL = 10;
+  // Jumlah soal naik tiap kali menang supaya duel makin panjang,
+  // nyawa bos ikut membesar, dan serangan petarung tetap kecil
+  // sehingga butuh runtutan jawaban benar untuk merobohkan bos.
+  const TOTAL_BASE = 12;
+  const TOTAL_STEP = 2;
+  const TOTAL_MAX = 20;
   const DOT_LIMIT = 60;
-  const HERO_HP = 100;
-  const DMG_BASE = 20;
+  const HERO_HP = 120;
+  const DMG_BASE = 10;
+  const DMG_COMBO = 2;
   const DMG_SKIP = 10;
+  const BOSS_HP_STEP = 0.5;
+  const BOSS_DMG_STEP = 1;
+  const HERO_DMG_STEP = 2;
+  const STREAK_MAX = 4;
 
   const MODE_IDS = ["tambah", "kurang", "kali", "bagi", "campur"];
 
@@ -73,24 +83,24 @@
       id: "gada",
       name: "Orc Gada",
       meta: "pukulannya berat, nyawanya banyak",
-      hp: 120,
-      damage: 20,
+      hp: 150,
+      damage: 14,
       sheet: "lawan-gada",
     },
     {
       id: "kapak",
       name: "Orc Kapak",
       meta: "cepat, tapi nyawanya sedikit",
-      hp: 80,
-      damage: 25,
+      hp: 110,
+      damage: 16,
       sheet: "lawan-kapak",
     },
     {
       id: "pedang",
       name: "Orc Pedang",
       meta: "imbang antara serangan dan nyawa",
-      hp: 100,
-      damage: 20,
+      hp: 130,
+      damage: 15,
       sheet: "lawan-pedang",
     },
   ];
@@ -109,6 +119,11 @@
     skipped: 0,
     heroHp: HERO_HP,
     enemyHp: ENEMIES[0].hp,
+    enemyMax: ENEMIES[0].hp,
+    enemyDamage: ENEMIES[0].damage,
+    total: TOTAL_BASE,
+    streak: 0,
+    bossLevel: 1,
     run: 0,
     log: [],
     locked: false,
@@ -141,6 +156,7 @@
     selectBack: $("select-back"),
     heroName: $("hero-name"),
     enemyName: $("enemy-name"),
+    enemyLevel: $("enemy-level"),
     heroHp: $("hero-hp"),
     heroHpFill: $("hero-hp-fill"),
     heroHpNum: $("hero-hp-num"),
@@ -473,7 +489,8 @@
     el.previewEnemy.appendChild(enemyImg);
     el.previewEnemyName.textContent = state.enemy.name;
     el.previewEnemyMeta.textContent = state.enemy.meta;
-    el.previewEnemyStat.textContent = `nyawa ${state.enemy.hp}, serangan ${state.enemy.damage}`;
+    const boss = bossStats();
+    el.previewEnemyStat.textContent = `nyawa ${boss.hp}, serangan ${boss.damage}, bos tingkat ${boss.level}`;
   }
 
   function rollEnemy() {
@@ -482,10 +499,31 @@
     state.lastEnemy = state.enemy.id;
   }
 
+  // Tiap kemenangan membuat bos berikutnya jauh lebih besar:
+  // nyawanya bertambah setengah dari nilai dasar per tingkat,
+  // serangannya naik satu, dan jumlah soalnya bertambah dua.
+  function bossStats() {
+    const naik = Math.min(state.streak, STREAK_MAX);
+    return {
+      hp: Math.round((state.enemy.hp * (1 + BOSS_HP_STEP * naik)) / 5) * 5,
+      damage: state.enemy.damage + BOSS_DMG_STEP * naik,
+      level: naik + 1,
+    };
+  }
+
+  function soalTotal() {
+    return Math.min(TOTAL_BASE + TOTAL_STEP * Math.min(state.streak, STREAK_MAX), TOTAL_MAX);
+  }
+
+  function heroDamage() {
+    const naik = Math.min(state.streak, STREAK_MAX);
+    return DMG_BASE + HERO_DMG_STEP * naik + Math.min(Math.max(state.run - 1, 0), 3) * DMG_COMBO;
+  }
+
   /* ================= HUD ================= */
 
   function setHp(side) {
-    const max = side === "hero" ? HERO_HP : state.enemy.hp;
+    const max = side === "hero" ? HERO_HP : state.enemyMax;
     const value = side === "hero" ? state.heroHp : state.enemyHp;
     const pct = Math.max(0, Math.min(100, (value / max) * 100));
     const bar = side === "hero" ? el.heroHp : el.enemyHp;
@@ -600,7 +638,7 @@
 
     el.verdict.textContent = "";
     el.verdict.className = "verdict";
-    el.roundCount.textContent = `soal ${state.index + 1} dari ${TOTAL}`;
+    el.roundCount.textContent = `soal ${state.index + 1} dari ${state.total}`;
 
     renderEquation(q);
     renderAnswers(q);
@@ -642,17 +680,19 @@
     state.locked = true;
     state.log.push({ expr: q.expr, answer: q.answer, chosen: value });
 
+    // Hanya tombol yang dipilih yang diberi tanda. Jawaban benar
+    // tidak ditampilkan, supaya anak mencoba sendiri dulu.
     el.answers.querySelectorAll(".answer").forEach((b) => {
       b.disabled = true;
-      if (Number(b.dataset.value) === q.answer) b.classList.add("is-ok");
     });
+    btn.classList.add(isCorrect ? "is-ok" : "is-bad");
 
     let delay = 1200;
 
     if (isCorrect) {
       state.correct++;
       state.run++;
-      const damage = DMG_BASE + Math.min(state.run - 1, 3) * 5;
+      const damage = heroDamage();
       state.enemyHp = Math.max(0, state.enemyHp - damage);
       setHp("enemy");
       playAnim(state.heroSprite, "attack");
@@ -668,17 +708,16 @@
       );
       delay = 1150;
     } else {
-      btn.classList.add("is-bad");
       state.wrong++;
       state.run = 0;
-      const damage = state.enemy.damage;
+      const damage = state.enemyDamage;
       state.heroHp = Math.max(0, state.heroHp - damage);
       setHp("hero");
       playAnim(state.enemySprite, "attack");
       playAnim(state.heroSprite, "hurt");
       pulseClass(el.arena, "is-shaking", 280);
       floatNumber("hero", `−${damage}`);
-      setVerdict("bad", "Belum tepat", `Kamu kena ${damage}. Jawabannya ${q.answer}.`);
+      setVerdict("bad", "Belum tepat", `Kamu kena ${damage}. Buka bantuan hitung kalau ragu.`);
       delay = 1650;
     }
 
@@ -696,13 +735,12 @@
 
     el.answers.querySelectorAll(".answer").forEach((b) => {
       b.disabled = true;
-      if (Number(b.dataset.value) === q.answer) b.classList.add("is-ok");
     });
 
     state.heroHp = Math.max(0, state.heroHp - DMG_SKIP);
     setHp("hero");
     floatNumber("hero", `−${DMG_SKIP}`);
-    setVerdict("bad", "Dilewati", `Kamu kehilangan ${DMG_SKIP} nyawa. Jawabannya ${q.answer}.`);
+    setVerdict("bad", "Dilewati", `Kamu kehilangan ${DMG_SKIP} nyawa.`);
 
     window.setTimeout(afterRound, 1500);
   }
@@ -724,9 +762,9 @@
       return;
     }
     state.index++;
-    if (state.index >= TOTAL) {
+    if (state.index >= state.total) {
       const heroShare = state.heroHp / HERO_HP;
-      const enemyShare = state.enemyHp / state.enemy.hp;
+      const enemyShare = state.enemyHp / state.enemyMax;
       endDuel(heroShare > enemyShare ? "menang" : heroShare < enemyShare ? "kalah" : "seri");
       return;
     }
@@ -982,6 +1020,12 @@
     state.locked = true;
     closeAid();
 
+    // menang menaikkan tingkat bos berikutnya, kalah atau seri
+    // mengembalikannya ke tingkat satu
+    state.streak =
+      outcome === "menang" ? Math.min(state.streak + 1, STREAK_MAX) : 0;
+    savePrefs();
+
     if (outcome === "menang") playAnim(state.enemySprite, "die");
     if (outcome === "kalah") playAnim(state.heroSprite, "die");
 
@@ -992,10 +1036,10 @@
     showScreen("result");
 
     const copy = {
-      menang: "Lawan tumbang. Coba kelas berikutnya atau ganti jenis soal untuk lawan yang lebih berat.",
+      menang: `Bos tingkat ${state.bossLevel} tumbang. Duel berikutnya bosnya lebih besar: nyawanya bertambah dan jumlah soalnya lebih banyak.`,
       kalah:
-        "Nyawamu habis lebih dulu. Buka bantuan hitung saat ragu, dan coba kelas yang lebih rendah dulu.",
-      seri: "Nyawa kalian sama-sama tersisa dan soal sudah habis. Ulangi duel untuk menentukan pemenang.",
+        "Nyawamu habis lebih dulu, jadi tingkat bos kembali ke satu. Buka bantuan hitung saat ragu, lalu coba lagi.",
+      seri: "Soal sudah habis dan sisa nyawa kalian hampir sama. Ulangi duel untuk menentukan pemenang.",
     };
 
     el.resStamp.textContent = outcome === "menang" ? "Menang" : outcome === "kalah" ? "Kalah" : "Seri";
@@ -1005,7 +1049,7 @@
     el.reviewList.textContent = "";
     state.log.forEach((entry) => {
       const li = node("li");
-      li.appendChild(node("span", "review__eq", `${entry.expr} = ${entry.answer}`));
+      li.appendChild(node("span", "review__eq", `${entry.expr} = ?`));
       if (entry.chosen === null) {
         li.appendChild(node("span", "review__mark review__mark--bad", "dilewati"));
       } else if (entry.chosen === entry.answer) {
@@ -1113,14 +1157,19 @@
     state.correct = 0;
     state.wrong = 0;
     state.skipped = 0;
+    const boss = bossStats();
+    state.bossLevel = boss.level;
+    state.total = soalTotal();
+    state.enemyMax = boss.hp;
+    state.enemyDamage = boss.damage;
     state.heroHp = HERO_HP;
-    state.enemyHp = state.enemy.hp;
+    state.enemyHp = boss.hp;
     state.run = 0;
     state.log = [];
     state.locked = false;
     state.over = false;
     state.questions = [];
-    for (let i = 0; i < TOTAL; i++) {
+    for (let i = 0; i < state.total; i++) {
       state.questions.push(makeQuestion(state.grade, state.mode));
     }
 
@@ -1132,15 +1181,17 @@
     el.enemyBody.appendChild(state.enemySprite);
     el.heroName.textContent = FIGHTERS[state.hero].name;
     el.enemyName.textContent = state.enemy.name;
+    el.enemyLevel.textContent = `bos tingkat ${boss.level}`;
+    el.enemyLevel.hidden = false;
 
     el.heroHpNum.textContent = String(HERO_HP);
     el.heroHpFill.style.width = "100%";
     el.heroHp.setAttribute("aria-valuemax", String(HERO_HP));
     el.heroHp.setAttribute("aria-valuenow", String(HERO_HP));
-    el.enemyHpNum.textContent = String(state.enemy.hp);
+    el.enemyHpNum.textContent = String(state.enemyMax);
     el.enemyHpFill.style.width = "100%";
-    el.enemyHp.setAttribute("aria-valuemax", String(state.enemy.hp));
-    el.enemyHp.setAttribute("aria-valuenow", String(state.enemy.hp));
+    el.enemyHp.setAttribute("aria-valuemax", String(state.enemyMax));
+    el.enemyHp.setAttribute("aria-valuenow", String(state.enemyMax));
 
     showScreen("battle");
     layoutFighters();
@@ -1177,7 +1228,12 @@
     try {
       localStorage.setItem(
         "petualangan-angka",
-        JSON.stringify({ grade: state.grade, mode: state.mode, hero: state.hero }),
+        JSON.stringify({
+          grade: state.grade,
+          mode: state.mode,
+          hero: state.hero,
+          streak: state.streak,
+        }),
       );
     } catch (err) {
       /* localStorage diblokir, lanjut tanpa menyimpan */
@@ -1193,6 +1249,8 @@
       if (grade >= 1 && grade <= 6) state.grade = grade;
       if (MODE_IDS.includes(prefs.mode)) state.mode = prefs.mode;
       if (Object.prototype.hasOwnProperty.call(FIGHTERS, prefs.hero)) state.hero = prefs.hero;
+      const streak = Number(prefs.streak);
+      if (Number.isInteger(streak) && streak >= 0 && streak <= STREAK_MAX) state.streak = streak;
     } catch (err) {
       /* data rusak, pakai bawaan */
     }
