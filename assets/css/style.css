@@ -1230,6 +1230,12 @@ input {
   color: var(--ink-soft);
 }
 
+.footer__credit {
+  margin-top: 6px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
 /* ---------------- responsif ---------------- */
 
 @media (max-width: 480px) {
