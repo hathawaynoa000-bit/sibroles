@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf3e1" />
+  <meta name="description" content="Petualangan Angka, latihan matematika berbentuk duel untuk anak SD kelas 1 sampai 6. Jawaban benar menyerang lawan, jawaban salah membuat kamu terkena serangan." />
+  <title>Petualangan Angka, Duel Matematika SD</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23faf3e1'/><rect x='16' y='16' width='68' height='68' fill='none' stroke='%2322302e' stroke-width='9'/><path d='M32 50h36M50 32v36' stroke='%2322302e' stroke-width='9'/></svg>" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <header class="masthead">
+    <h1 class="wordmark">Petualangan Angka</h1>
+  </header>
+
+  <main class="stage">
+    <!-- ============ 1. BERANDA ============ -->
+    <section id="screen-home" class="screen is-active" aria-labelledby="home-title">
+      <h2 class="screen-title" id="home-title">Jawab benar, serang lawan</h2>
+      <p class="lede">
+        Pilih kelas dan jenis soal. Setiap jawaban benar mengurangi nyawa lawan,
+        setiap jawaban salah nyawamu yang berkurang.
+      </p>
+
+      <div class="sheet">
+        <fieldset class="group">
+          <legend>Kelas</legend>
+          <div class="tiles">
+            <label class="tile"><input type="radio" name="grade" value="1" /><span>Kelas 1</span></label>
+            <label class="tile"><input type="radio" name="grade" value="2" /><span>Kelas 2</span></label>
+            <label class="tile"><input type="radio" name="grade" value="3" checked /><span>Kelas 3</span></label>
+            <label class="tile"><input type="radio" name="grade" value="4" /><span>Kelas 4</span></label>
+            <label class="tile"><input type="radio" name="grade" value="5" /><span>Kelas 5</span></label>
+            <label class="tile"><input type="radio" name="grade" value="6" /><span>Kelas 6</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Jenis soal</legend>
+          <div class="tiles">
+            <label class="tile"><input type="radio" name="mode" value="tambah" /><span>Tambah</span></label>
+            <label class="tile"><input type="radio" name="mode" value="kurang" /><span>Kurang</span></label>
+            <label class="tile"><input type="radio" name="mode" value="kali" /><span>Kali</span></label>
+            <label class="tile"><input type="radio" name="mode" value="bagi" /><span>Bagi</span></label>
+            <label class="tile"><input type="radio" name="mode" value="campur" checked /><span>Campur</span></label>
+          </div>
+        </fieldset>
+
+        <button type="button" class="cta" id="to-select">Lanjut pilih petarung</button>
+      </div>
+    </section>
+
+    <!-- ============ 2. PILIH PETARUNG ============ -->
+    <section id="screen-select" class="screen" aria-labelledby="select-title">
+      <h2 class="screen-title" id="select-title">Pilih petarungmu</h2>
+      <p class="lede">
+        Semua petarung memakai aturan yang sama, yang berbeda hanya gerak serangannya.
+        Lawan dipilih acak setiap duel. Pilih petarung yang paling kamu suka.
+      </p>
+
+      <div class="sheet">
+        <fieldset class="group">
+          <legend>Petarung</legend>
+          <div class="fighter-cards" id="fighter-cards"></div>
+        </fieldset>
+
+        <div class="matchup">
+          <div class="matchup__side">
+            <div class="matchup__art" id="preview-hero"></div>
+            <p class="matchup__name" id="preview-hero-name"></p>
+            <p class="matchup__meta" id="preview-hero-meta"></p>
+            <p class="matchup__stat">nyawa 100</p>
+          </div>
+
+          <p class="matchup__vs">lawan</p>
+
+          <div class="matchup__side">
+            <div class="matchup__art" id="preview-enemy"></div>
+            <p class="matchup__name" id="preview-enemy-name"></p>
+            <p class="matchup__meta" id="preview-enemy-meta"></p>
+            <p class="matchup__stat" id="preview-enemy-stat"></p>
+          </div>
+        </div>
+
+        <p class="note">
+          Aturan duel: jawaban benar mengurangi 20 nyawa lawan, dan runtutan benar
+          menambah 5 kekuatan serangan sampai tiga kali. Jawaban salah mengurangi
+          nyawa kamu sebanyak kekuatan lawan, soal yang dilewati mengurangi 10.
+          Duel berakhir saat salah satu nyawa habis.
+        </p>
+
+        <button type="button" class="cta" id="duel-btn">Mulai duel</button>
+        <button type="button" class="quiet" id="select-back">Kembali pilih kelas</button>
+      </div>
+    </section>
+
+    <!-- ============ 3. DUEL ============ -->
+    <section id="screen-battle" class="screen" aria-labelledby="battle-title">
+      <h2 class="visually-hidden" id="battle-title">Duel matematika</h2>
+
+      <div class="hud">
+        <div class="hud__side">
+          <p class="hud__name" id="hero-name">Jago</p>
+          <div class="hp" id="hero-hp" role="progressbar" aria-label="Nyawa petarungmu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span class="hp__fill" id="hero-hp-fill" style="width:100%"></span>
+          </div>
+          <p class="hp__num" id="hero-hp-num">100</p>
+        </div>
+
+        <p class="hud__vs">duel</p>
+
+        <div class="hud__side hud__side--right">
+          <p class="hud__name" id="enemy-name">Raksasa Batu</p>
+          <div class="hp hp--enemy" id="enemy-hp" role="progressbar" aria-label="Nyawa lawan" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120">
+            <span class="hp__fill hp__fill--enemy" id="enemy-hp-fill" style="width:100%"></span>
+          </div>
+          <p class="hp__num" id="enemy-hp-num">120</p>
+        </div>
+      </div>
+
+      <div class="arena" id="arena">
+        <span class="arena__sun" aria-hidden="true"></span>
+        <span class="arena__floor" aria-hidden="true"></span>
+
+        <div class="fighter fighter--hero" id="hero">
+          <div class="fighter__body" id="hero-body"></div>
+        </div>
+
+        <div class="fighter fighter--enemy" id="enemy">
+          <div class="fighter__body" id="enemy-body"></div>
+        </div>
+
+        <p class="arena__round" id="round-count">soal 1</p>
+      </div>
+
+      <div class="sheet battle-sheet">
+        <p class="equation" id="equation"></p>
+        <div class="answers" id="answers"></div>
+        <p class="verdict" id="verdict" aria-live="polite"></p>
+
+        <div class="aid" id="aid" hidden tabindex="-1">
+          <p class="aid__hint" id="aid-hint"></p>
+          <div class="aid__model" id="aid-model"></div>
+          <ol class="aid__steps" id="aid-steps" hidden></ol>
+          <p class="aid__tally" id="aid-tally" aria-live="polite"></p>
+          <div class="aid__controls" id="aid-controls"></div>
+        </div>
+      </div>
+
+      <div class="under-board">
+        <button type="button" class="quiet" id="aid-btn" aria-expanded="false" aria-controls="aid">Bantuan hitung</button>
+        <button type="button" class="quiet" id="skip-btn">Lewati soal</button>
+        <button type="button" class="quiet" id="quit-btn">Keluar</button>
+      </div>
+    </section>
+
+    <!-- ============ 4. HASIL ============ -->
+    <section id="screen-result" class="screen" aria-labelledby="result-title">
+      <h2 class="screen-title" id="result-title">Hasil duel</h2>
+
+      <div class="sheet">
+        <p class="stamp" id="result-stamp">Menang</p>
+        <p class="result-copy" id="result-copy"></p>
+
+        <div class="metrics metrics--result">
+          <p class="metric"><span class="metric__num" id="res-correct">0</span> benar</p>
+          <p class="metric"><span class="metric__num" id="res-wrong">0</span> salah</p>
+          <p class="metric"><span class="metric__num" id="res-skip">0</span> dilewati</p>
+        </div>
+
+        <details class="review">
+          <summary>Lihat semua soal</summary>
+          <ol class="review__list" id="review-list"></ol>
+        </details>
+
+        <button type="button" class="cta" id="again-btn">Duel lagi</button>
+        <button type="button" class="quiet" id="home-btn">Ganti kelas atau petarung</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Latihan berjalan di perangkat ini saja. Tanpa akun, tanpa data yang dikirim.</p>
+  </footer>
+
+  <div class="overlay" id="quit-overlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+      <h2 class="dialog__title" id="quit-title">Keluar dari duel?</h2>
+      <p class="dialog__body">Hasil duel yang sedang berjalan tidak disimpan.</p>
+      <div class="dialog__actions">
+        <button type="button" class="cta cta--small" id="quit-cancel">Lanjutkan duel</button>
+        <button type="button" class="quiet" id="quit-confirm">Ya, keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="burst" class="burst" aria-hidden="true"></canvas>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
