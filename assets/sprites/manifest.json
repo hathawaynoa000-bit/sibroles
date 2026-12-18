@@ -137,6 +137,52 @@
   },
   "w": 215
  },
+ "lawan-akar": {
+  "h": 156,
+  "max": 10,
+  "rows": {
+   "attack": {
+    "frames": 7,
+    "row": 1
+   },
+   "die": {
+    "frames": 10,
+    "row": 3
+   },
+   "hurt": {
+    "frames": 5,
+    "row": 2
+   },
+   "idle": {
+    "frames": 4,
+    "row": 0
+   }
+  },
+  "w": 256
+ },
+ "lawan-bunga": {
+  "h": 148,
+  "max": 10,
+  "rows": {
+   "attack": {
+    "frames": 7,
+    "row": 1
+   },
+   "die": {
+    "frames": 10,
+    "row": 3
+   },
+   "hurt": {
+    "frames": 5,
+    "row": 2
+   },
+   "idle": {
+    "frames": 4,
+    "row": 0
+   }
+  },
+  "w": 256
+ },
  "lawan-gada": {
   "h": 180,
   "max": 7,
@@ -182,6 +228,29 @@
    }
   },
   "w": 213
+ },
+ "lawan-kuncup": {
+  "h": 152,
+  "max": 10,
+  "rows": {
+   "attack": {
+    "frames": 7,
+    "row": 1
+   },
+   "die": {
+    "frames": 10,
+    "row": 3
+   },
+   "hurt": {
+    "frames": 5,
+    "row": 2
+   },
+   "idle": {
+    "frames": 4,
+    "row": 0
+   }
+  },
+  "w": 256
  },
  "lawan-pedang": {
   "h": 180,

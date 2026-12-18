@@ -89,6 +89,21 @@
       w: 128, h: 128, max: 8,
       rows: { idle: { row: 0, frames: 4 }, attack: { row: 1, frames: 6 }, hurt: { row: 2, frames: 4 }, die: { row: 3, frames: 8 } },
     },
+    // Paket Free Predator Plant Mobs: bingkai 64 piksel dinaikkan empat
+    // kali. Sheet sudah dipotong sampai garis alas tanaman, jadi
+    // tingginya tidak persegi seperti paket aslinya.
+    "lawan-kuncup": {
+      w: 256, h: 152, max: 10,
+      rows: { idle: { row: 0, frames: 4 }, attack: { row: 1, frames: 7 }, hurt: { row: 2, frames: 5 }, die: { row: 3, frames: 10 } },
+    },
+    "lawan-bunga": {
+      w: 256, h: 148, max: 10,
+      rows: { idle: { row: 0, frames: 4 }, attack: { row: 1, frames: 7 }, hurt: { row: 2, frames: 5 }, die: { row: 3, frames: 10 } },
+    },
+    "lawan-akar": {
+      w: 256, h: 156, max: 10,
+      rows: { idle: { row: 0, frames: 4 }, attack: { row: 1, frames: 7 }, hurt: { row: 2, frames: 5 }, die: { row: 3, frames: 10 } },
+    },
   };
 
   const SPRITE_DIR = "assets/sprites/";
@@ -133,6 +148,30 @@
       hp: 130,
       damage: 15,
       sheet: "lawan-pedang",
+    },
+    {
+      id: "kuncup",
+      name: "Kuncup Gigit",
+      meta: "gigitannya cepat, nyawanya tipis",
+      hp: 125,
+      damage: 17,
+      sheet: "lawan-kuncup",
+    },
+    {
+      id: "bunga",
+      name: "Bunga Cakar",
+      meta: "nyawanya tebal, serangannya menyebar",
+      hp: 155,
+      damage: 14,
+      sheet: "lawan-bunga",
+    },
+    {
+      id: "akar",
+      name: "Akar Lilit",
+      meta: "melilit dari bawah, serangan rata",
+      hp: 140,
+      damage: 16,
+      sheet: "lawan-akar",
     },
   ];
 
@@ -200,6 +239,7 @@
     enemyHpFill: $("enemy-hp-fill"),
     enemyHpNum: $("enemy-hp-num"),
     arena: $("arena"),
+    aura: $("aura"),
     streakBadge: $("streak-badge"),
     hero: $("hero"),
     heroBody: $("hero-body"),
@@ -758,6 +798,8 @@
     Object.entries(el.screens).forEach(([key, section]) => {
       section.classList.toggle("is-active", key === name);
     });
+    // aura hanya hidup selama duel berjalan
+    if (name !== "battle") setAura(false);
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
@@ -1035,12 +1077,188 @@
 
   /* ================= EFEK RUNTUTAN ================= */
 
+  /* ================= AURA RUNTUTAN ================= */
+
+  // Petir dan bara di tepi arena, menyala setelah tiga jawaban benar
+  // berturut-turut. Digambar di kanvas sendiri supaya tidak berebut
+  // properti animasi dengan getaran arena dan sprite petarung.
+  // Semua gambar berhenti begitu runtutan padam.
+
+  const AURA_BOLT = 90; // jarak antar percabangan petir, milidetik
+  const AURA_EMBER = 26; // jumlah bara paling banyak
+  const AURA_MARGIN = 4;
+
+  const aura = {
+    ctx: null,
+    raf: 0,
+    nyala: false,
+    w: 0,
+    h: 0,
+    dpr: 1,
+    bolts: [],
+    embers: [],
+    nextBolt: 0,
+    terakhir: 0,
+  };
+
+  // Titik pada keliling arena, t dari 0 sampai 1.
+  function tepiArena(w, h, t) {
+    const keliling = 2 * (w + h);
+    let d = ((t % 1) + 1) % 1 * keliling;
+    if (d < w) return [d, 0];
+    d -= w;
+    if (d < h) return [w, d];
+    d -= h;
+    if (d < w) return [w - d, h];
+    d -= w;
+    return [0, h - d];
+  }
+
+  function siapkanAura() {
+    const c = el.aura;
+    if (!c) return false;
+    if (!aura.ctx) aura.ctx = c.getContext("2d");
+    const w = el.arena.clientWidth;
+    const h = el.arena.clientHeight;
+    if (!w || !h) return false;
+    if (w === aura.w && h === aura.h) return true;
+    aura.w = w;
+    aura.h = h;
+    aura.dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(w * aura.dpr);
+    c.height = Math.round(h * aura.dpr);
+    aura.ctx.setTransform(aura.dpr, 0, 0, aura.dpr, 0, 0);
+    return true;
+  }
+
+  function buatPetir(now) {
+    const mulai = Math.random();
+    const panjang = 0.06 + Math.random() * 0.1;
+    const langkah = 6;
+    const titik = [];
+    for (let i = 0; i <= langkah; i++) {
+      const [x, y] = tepiArena(aura.w, aura.h, mulai + (panjang * i) / langkah);
+      const acak = i === 0 || i === langkah ? 0 : 7;
+      titik.push([
+        Math.min(aura.w - AURA_MARGIN, Math.max(AURA_MARGIN, x + (Math.random() - 0.5) * acak)),
+        Math.min(aura.h - AURA_MARGIN, Math.max(AURA_MARGIN, y + (Math.random() - 0.5) * acak)),
+      ]);
+    }
+    aura.bolts.push({ titik, lahir: now, umur: 150 + Math.random() * 200 });
+  }
+
+  function buatBara() {
+    const sisi = Math.random();
+    const [x, y] = tepiArena(aura.w, aura.h, sisi);
+    aura.embers.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -18 - Math.random() * 26,
+      umur: 500 + Math.random() * 500,
+      lahir: performance.now(),
+      r: 1 + Math.random() * 1.4,
+    });
+  }
+
+  function gambarAura(now) {
+    const ctx = aura.ctx;
+    if (!ctx) return;
+    const lalu = aura.terakhir || now;
+    const dt = Math.min(48, now - lalu) / 1000;
+    aura.terakhir = now;
+
+    ctx.clearRect(0, 0, aura.w, aura.h);
+
+    if (now >= aura.nextBolt) {
+      aura.nextBolt = now + AURA_BOLT * (0.5 + Math.random());
+      buatPetir(now);
+      if (Math.random() < 0.5) buatPetir(now);
+    }
+
+    aura.bolts = aura.bolts.filter((b) => now - b.lahir < b.umur);
+    for (const b of aura.bolts) {
+      const sisa = 1 - (now - b.lahir) / b.umur;
+      ctx.beginPath();
+      b.titik.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      // dua lapis: sapuan lebar yang lembut, lalu inti tipis yang terang
+      ctx.globalAlpha = sisa * 0.35;
+      ctx.strokeStyle = "#f0a93b";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.globalAlpha = sisa;
+      ctx.strokeStyle = "#fff3c4";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
+    if (aura.embers.length < AURA_EMBER && Math.random() < 0.6) buatBara();
+    aura.embers = aura.embers.filter((e) => now - e.lahir < e.umur);
+    for (const e of aura.embers) {
+      const sisa = 1 - (now - e.lahir) / e.umur;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.vy += 14 * dt;
+      ctx.globalAlpha = Math.max(0, sisa) * 0.9;
+      ctx.fillStyle = sisa > 0.6 ? "#fff3c4" : "#f0a93b";
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  function putarAura() {
+    aura.raf = window.requestAnimationFrame((now) => {
+      aura.raf = 0;
+      if (!aura.nyala) return;
+      if (siapkanAura()) gambarAura(now);
+      putarAura();
+    });
+  }
+
+  function setAura(nyala) {
+    if (!el.aura) return;
+    if (nyala === aura.nyala) return;
+    aura.nyala = nyala;
+
+    window.cancelAnimationFrame(aura.raf);
+    aura.raf = 0;
+    aura.bolts = [];
+    aura.embers = [];
+    aura.terakhir = 0;
+    aura.nextBolt = 0;
+
+    if (!nyala) {
+      if (aura.ctx) aura.ctx.clearRect(0, 0, aura.w, aura.h);
+      return;
+    }
+    // Dengan pengurangan gerak, cukup satu kilatan diam: petir digambar
+    // sekali lalu kanvas dibiarkan, tanpa permintaan bingkai berulang.
+    if (reduceMotion) {
+      if (siapkanAura() && aura.ctx) {
+        buatPetir(0);
+        for (const b of aura.bolts) {
+          aura.ctx.beginPath();
+          b.titik.forEach(([x, y], i) => (i ? aura.ctx.lineTo(x, y) : aura.ctx.moveTo(x, y)));
+          aura.ctx.strokeStyle = "rgba(240, 169, 59, 0.55)";
+          aura.ctx.lineWidth = 3;
+          aura.ctx.stroke();
+        }
+      }
+      return;
+    }
+    putarAura();
+  }
+
   // Tiga jawaban benar berturut-turut menyalakan tepi arena dan
   // cahaya di sekitar petarung. Efeknya murni hiasan, kekuatan
   // serangan tetap mengikuti aturan runtutan di heroDamage().
   function updateUltimate() {
     const nyala = state.run >= ULTIMATE_RUN;
     el.arena.classList.toggle("is-ultimate", nyala);
+    setAura(nyala);
     el.streakBadge.hidden = state.run < 2;
     // teksnya sengaja pendek supaya tidak bertabrakan dengan nomor soal
     // di sudut kiri arena pada layar sempit
@@ -1758,6 +1976,11 @@
   window.addEventListener("resize", () => {
     sizeBurst();
     layoutFighters();
+    // kanvas aura ikut ukuran arena, jadi disiapkan ulang saat layar berubah
+    if (aura.nyala && siapkanAura()) {
+      aura.terakhir = 0;
+      gambarAura(performance.now());
+    }
   });
 
   document.addEventListener("keydown", (event) => {

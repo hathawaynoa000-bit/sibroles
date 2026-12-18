@@ -11,6 +11,7 @@ adanya.
 | Free 2D Knight Sprite Sheets | Satria Pedang, Satria Kapak, Satria Tombak |
 | Free 2D Orcs Sprite Sheets | Orc Gada, Orc Kapak, Orc Pedang |
 | Free Pixel Art Tiny Hero Sprites | Si Gembul, Si Bulu, Si Bocah |
+| Free Predator Plant Mobs Pixel Art Pack | Kuncup Gigit, Bunga Cakar, Akar Lilit |
 
 ## Bentuk berkas
 
@@ -27,6 +28,12 @@ tajam dan hanya sekitar 5 KB per berkas.
 
 `<nama>-kartu.png` adalah satu bingkai untuk kartu pilihan petarung
 dan pratinjau lawan.
+
+Bos tanaman memakai bingkai asli 64 piksel yang dinaikkan empat kali,
+tetapi dipotong dulu sampai garis alasnya. Bingkai serangan di paket
+aslinya punya efek yang jatuh di bawah alas, dan kalau ikut dipakai
+tanaman tampak melayang di atas lantai arena. Efek yang lewat alas
+dipotong, jadi terlihat seperti mengenai lantai.
 
 ## Cara membuat ulang
 
@@ -45,5 +52,13 @@ dan pratinjau lawan.
    Skrip menulis `hero-gembul`, `hero-bulu`, dan `hero-bocah` di folder
    ini, lalu memperbarui `manifest.json`.
 3. Sesuaikan `SHEETS` di `assets/js/main.js` bila ukuran sel berubah.
+
+### Bos tanaman
+
+1. Unduh paket Free Predator Plant Mobs dari CraftPix.
+2. Ekstrak, lalu jalankan
+   `python3 build_plant_sprites.py <folder-hasil-ekstrak>`.
+   Skrip menulis `lawan-kuncup`, `lawan-bunga`, dan `lawan-akar` beserta
+   kartunya, lalu memperbarui `manifest.json`.
 
 Butuh Pillow (`pip install Pillow`).
