@@ -10,12 +10,12 @@
   // Jumlah soal naik tiap kali menang supaya duel makin panjang,
   // nyawa bos ikut membesar, dan serangan petarung tetap kecil
   // sehingga butuh runtutan jawaban benar untuk merobohkan bos.
-  const TOTAL_BASE = 12;
-  const TOTAL_STEP = 2;
-  const TOTAL_MAX = 20;
+  const TOTAL_BASE = 15;
+  const TOTAL_STEP = 3;
+  const TOTAL_MAX = 27;
   const DOT_LIMIT = 60;
   const HERO_HP = 120;
-  const DMG_BASE = 10;
+  const DMG_BASE = 12;
   const DMG_COMBO = 2;
   const DMG_SKIP = 10;
   const BOSS_HP_STEP = 0.5;
@@ -23,17 +23,25 @@
   const HERO_DMG_STEP = 2;
   const STREAK_MAX = 4;
 
-  const MODE_IDS = ["tambah", "kurang", "kali", "bagi", "campur"];
+  // Runtutan benar yang menyalakan efek tepi arena. Angkanya sama
+  // dengan batas tambahan kekuatan serangan supaya anak langsung
+  // melihat kapan serangannya sedang penuh.
+  const ULTIMATE_RUN = 3;
+
+  const MODE_MATH = ["tambah", "kurang", "kali", "bagi", "campur"];
+  const MODE_ENG = ["kosakata", "terjemah", "ejaan", "kalimat", "campur"];
 
   // Batas angka per kelas: add/sub untuk penjumlahan-pengurangan,
-  // mul/div untuk tabel perkalian dan pembagian.
+  // mul/div untuk tabel perkalian dan pembagian. neg menyalakan
+  // bilangan negatif pada tambah dan kurang (kelas 4 ke atas),
+  // negMul menyalakannya pada perkalian.
   const LEVEL = {
-    1: { add: 10, sub: 10, mul: 5, div: 4, twoDigit: false, advanced: false },
-    2: { add: 20, sub: 20, mul: 6, div: 6, twoDigit: false, advanced: false },
-    3: { add: 50, sub: 50, mul: 10, div: 10, twoDigit: false, advanced: false },
-    4: { add: 100, sub: 100, mul: 10, div: 10, twoDigit: true, advanced: false },
-    5: { add: 500, sub: 500, mul: 12, div: 12, twoDigit: true, advanced: false },
-    6: { add: 1000, sub: 1000, mul: 20, div: 15, twoDigit: true, advanced: true },
+    1: { add: 10, sub: 10, mul: 5, div: 4, twoDigit: false, advanced: false, neg: false, negMul: false },
+    2: { add: 20, sub: 20, mul: 6, div: 6, twoDigit: false, advanced: false, neg: false, negMul: false },
+    3: { add: 50, sub: 50, mul: 10, div: 10, twoDigit: false, advanced: false, neg: false, negMul: false },
+    4: { add: 100, sub: 100, mul: 10, div: 10, twoDigit: true, advanced: false, neg: true, negMul: false },
+    5: { add: 500, sub: 500, mul: 12, div: 12, twoDigit: true, advanced: false, neg: true, negMul: true },
+    6: { add: 1000, sub: 1000, mul: 20, div: 15, twoDigit: true, advanced: true, neg: true, negMul: true },
   };
 
   /* ================= PETARUNG ================= */
@@ -67,15 +75,38 @@
       w: 213, h: 180, max: 7,
       rows: { idle: { row: 0, frames: 7 }, attack: { row: 1, frames: 7 }, hurt: { row: 2, frames: 7 }, die: { row: 3, frames: 7 } },
     },
+    // Paket Free Pixel Art Tiny Hero: bingkai 32 piksel yang dinaikkan
+    // empat kali, jadi selnya 128 dan tetap tajam. Cuma 5 KB per berkas.
+    "hero-gembul": {
+      w: 128, h: 128, max: 8,
+      rows: { idle: { row: 0, frames: 4 }, attack: { row: 1, frames: 6 }, hurt: { row: 2, frames: 4 }, die: { row: 3, frames: 8 } },
+    },
+    "hero-bulu": {
+      w: 128, h: 128, max: 8,
+      rows: { idle: { row: 0, frames: 4 }, attack: { row: 1, frames: 6 }, hurt: { row: 2, frames: 4 }, die: { row: 3, frames: 8 } },
+    },
+    "hero-bocah": {
+      w: 128, h: 128, max: 8,
+      rows: { idle: { row: 0, frames: 4 }, attack: { row: 1, frames: 6 }, hurt: { row: 2, frames: 4 }, die: { row: 3, frames: 8 } },
+    },
   };
 
   const SPRITE_DIR = "assets/sprites/";
   const ANIM_MS = { idle: 120, attack: 80, hurt: 85, die: 120 };
 
+  // Dua kelompok petarung: ksatria berzirah dan makhluk kecil.
+  const FIGHTER_GROUPS = [
+    ["ksatria", "Ksatria"],
+    ["kecil", "Makhluk kecil"],
+  ];
+
   const FIGHTERS = {
-    pedang: { name: "Satria Pedang", meta: "pedang dan perisai", sheet: "hero-pedang" },
-    kapak: { name: "Satria Kapak", meta: "kapak besar", sheet: "hero-kapak" },
-    tombak: { name: "Satria Tombak", meta: "tombak dan perisai", sheet: "hero-tombak" },
+    pedang: { name: "Satria Pedang", meta: "pedang dan perisai", sheet: "hero-pedang", group: "ksatria" },
+    kapak: { name: "Satria Kapak", meta: "kapak besar", sheet: "hero-kapak", group: "ksatria" },
+    tombak: { name: "Satria Tombak", meta: "tombak dan perisai", sheet: "hero-tombak", group: "ksatria" },
+    gembul: { name: "Si Gembul", meta: "tubuh bulat, lompatan tinggi", sheet: "hero-gembul", group: "kecil" },
+    bulu: { name: "Si Bulu", meta: "sayap kecil, serangan cepat", sheet: "hero-bulu", group: "kecil" },
+    bocah: { name: "Si Bocah", meta: "gerak lincah, pukulan pendek", sheet: "hero-bocah", group: "kecil" },
   };
 
   const ENEMIES = [
@@ -106,8 +137,10 @@
   ];
 
   const state = {
+    subject: "mtk",
     grade: 3,
     mode: "campur",
+    modes: { mtk: "campur", eng: "kosakata" },
     hero: "pedang",
     heroSprite: null,
     enemySprite: null,
@@ -142,7 +175,10 @@
   const el = {
     screens: { home: $("screen-home"), select: $("screen-select"), battle: $("screen-battle"), result: $("screen-result") },
     gradeInputs: [...document.querySelectorAll('input[name="grade"]')],
-    modeInputs: [...document.querySelectorAll('input[name="mode"]')],
+    subjectInputs: [...document.querySelectorAll('input[name="subject"]')],
+    modeInputs: [...document.querySelectorAll('input[name="mode-mtk"], input[name="mode-eng"]')],
+    groupMtk: $("group-mtk"),
+    groupEng: $("group-eng"),
     toSelect: $("to-select"),
     fighterCards: $("fighter-cards"),
     previewHero: $("preview-hero"),
@@ -164,6 +200,7 @@
     enemyHpFill: $("enemy-hp-fill"),
     enemyHpNum: $("enemy-hp-num"),
     arena: $("arena"),
+    streakBadge: $("streak-badge"),
     hero: $("hero"),
     heroBody: $("hero-body"),
     enemy: $("enemy"),
@@ -199,6 +236,10 @@
   const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+  // Tanda minus tampil memakai karakter − (U+2212) supaya sama dengan
+  // operator di soal, bukan tanda hubung biasa.
+  const fmt = (value) => (typeof value === "number" ? String(value).replace("-", "−") : value);
+
   function shuffle(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -215,9 +256,240 @@
     return n;
   }
 
+  /* ================= SOAL BAHASA INGGRIS ================= */
+
+  // Bank kata per kelas. Pasangan pertama bahasa Indonesia, kedua bahasa
+  // Inggris. Pengecoh diambil dari bank yang sama supaya soalnya tidak
+  // bisa dijawab hanya dengan melihat bentuk kata.
+  const ENGLISH = {
+    1: {
+      kata: [
+        ["kucing", "cat"], ["anjing", "dog"], ["ikan", "fish"], ["burung", "bird"],
+        ["bola", "ball"], ["susu", "milk"], ["ibu", "mother"], ["ayah", "father"],
+        ["mata", "eye"], ["buku", "book"], ["merah", "red"], ["biru", "blue"],
+        ["hijau", "green"], ["satu", "one"], ["dua", "two"], ["tiga", "three"],
+      ],
+      kalimat: [
+        { q: "I ___ a student.", a: "am", w: ["is", "are", "be"], s: "Kata ganti I selalu berpasangan dengan am." },
+        { q: "This ___ a cat.", a: "is", w: ["am", "are", "be"], s: "Satu benda tunggal memakai is." },
+        { q: "They ___ my friends.", a: "are", w: ["is", "am", "be"], s: "Jumlah lebih dari satu memakai are." },
+        { q: "Kata warna untuk daun adalah", a: "green", w: ["blue", "red", "black"], s: "Daun berwarna hijau, dalam bahasa Inggris green." },
+        { q: "Sapaan yang dipakai pagi hari adalah good", a: "morning", w: ["night", "bye", "dog"], s: "Pagi hari dalam bahasa Inggris adalah morning." },
+        { q: "Angka setelah two adalah", a: "three", w: ["one", "ten", "five"], s: "Urutan angka: one, two, three." },
+      ],
+    },
+    2: {
+      kata: [
+        ["apel", "apple"], ["pisang", "banana"], ["jeruk", "orange"], ["anggur", "grape"],
+        ["meja", "table"], ["kursi", "chair"], ["pensil", "pencil"], ["tas", "bag"],
+        ["tangan", "hand"], ["kaki", "foot"], ["hujan", "rain"], ["panas", "hot"],
+        ["dingin", "cold"], ["guru", "teacher"], ["topi", "hat"], ["sepatu", "shoes"],
+      ],
+      kalimat: [
+        { q: "She ___ a new bag.", a: "has", w: ["have", "is", "are"], s: "Untuk she dan he, kata have berubah menjadi has." },
+        { q: "I ___ two pencils.", a: "have", w: ["has", "is", "are"], s: "Kata ganti I memakai have." },
+        { q: "My shoes ___ new.", a: "are", w: ["is", "am", "be"], s: "Sepatu jumlahnya dua, jadi memakai are." },
+        { q: "Rasa gula dalam bahasa Inggris adalah", a: "sweet", w: ["sour", "bitter", "salty"], s: "Gula rasanya manis, dalam bahasa Inggris sweet." },
+        { q: "Kata Inggris untuk cuaca berawan adalah", a: "cloudy", w: ["sunny", "rainy", "windy"], s: "Awan dalam bahasa Inggris cloud, cuaca berawan cloudy." },
+        { q: "The teacher is ___ the classroom.", a: "in", w: ["on", "under", "at"], s: "Berada di dalam ruangan memakai in." },
+      ],
+    },
+    3: {
+      kata: [
+        ["makan", "eat"], ["minum", "drink"], ["tidur", "sleep"], ["berlari", "run"],
+        ["menulis", "write"], ["membaca", "read"], ["dapur", "kitchen"], ["kamar", "bedroom"],
+        ["sekolah", "school"], ["kebun", "garden"], ["cepat", "fast"], ["lambat", "slow"],
+        ["senang", "happy"], ["sedih", "sad"], ["pintar", "clever"], ["ramai", "crowded"],
+      ],
+      kalimat: [
+        { q: "My mother ___ in the kitchen.", a: "cooks", w: ["cook", "cooking", "cooked"], s: "Untuk orang ketiga tunggal, kata kerja ditambah s." },
+        { q: "We ___ to school every day.", a: "go", w: ["goes", "going", "went"], s: "We memakai kata kerja bentuk dasar, tanpa tambahan s." },
+        { q: "The rabbit ___ very fast.", a: "runs", w: ["run", "running", "ran"], s: "Rabbit itu satu, jadi kata kerjanya ditambah s." },
+        { q: "I ___ a book every night.", a: "read", w: ["reads", "reading", "readed"], s: "I memakai bentuk dasar read." },
+        { q: "Kata Inggris untuk pekerjaan guru adalah", a: "teacher", w: ["farmer", "doctor", "driver"], s: "Teach berarti mengajar, pelakunya teacher." },
+        { q: "She is very ___ because she gets a gift.", a: "happy", w: ["sad", "angry", "tired"], s: "Mendapat hadiah membuat perasaan senang, dalam bahasa Inggris happy." },
+      ],
+    },
+    4: {
+      kata: [
+        ["dokter", "doctor"], ["petani", "farmer"], ["nelayan", "fisherman"], ["polisi", "police"],
+        ["pasar", "market"], ["rumah sakit", "hospital"], ["perpustakaan", "library"], ["gunung", "mountain"],
+        ["sungai", "river"], ["tinggi", "tall"], ["pendek", "short"], ["mahal", "expensive"],
+        ["murah", "cheap"], ["ramah", "friendly"], ["pagi", "morning"], ["malam", "night"],
+      ],
+      kalimat: [
+        { q: "The book is ___ the table.", a: "on", w: ["in", "under", "between"], s: "Benda yang menempel di permukaan datar memakai on." },
+        { q: "She is ___ than her brother.", a: "taller", w: ["tall", "tallest", "more tall"], s: "Membandingkan dua orang memakai bentuk taller, bukan more tall." },
+        { q: "We go to school ___ Monday.", a: "on", w: ["in", "at", "by"], s: "Nama hari memakai on." },
+        { q: "The students ___ in the library.", a: "study", w: ["studies", "studying", "studied"], s: "The students jumlahnya banyak, jadi kata kerjanya tanpa s." },
+        { q: "I go to school ___ bicycle.", a: "by", w: ["on", "in", "with"], s: "Naik kendaraan memakai by, seperti by bicycle." },
+        { q: "The opposite of expensive is", a: "cheap", w: ["rich", "big", "heavy"], s: "Lawan kata mahal adalah murah, dalam bahasa Inggris cheap." },
+      ],
+    },
+    5: {
+      kata: [
+        ["memasak", "cooking"], ["berenang", "swimming"], ["menggambar", "drawing"], ["bernyanyi", "singing"],
+        ["pesawat", "airplane"], ["kereta", "train"], ["kapal", "ship"], ["waktu", "time"],
+        ["minggu", "week"], ["bulan", "month"], ["selalu", "always"], ["jarang", "seldom"],
+        ["kadang", "sometimes"], ["hobi", "hobby"], ["piala", "trophy"], ["juara", "champion"],
+      ],
+      kalimat: [
+        { q: "He ___ football every Sunday.", a: "plays", w: ["play", "playing", "played"], s: "He adalah orang ketiga tunggal, kata kerjanya ditambah s." },
+        { q: "They ___ watching television now.", a: "are", w: ["is", "am", "be"], s: "They memakai are untuk kegiatan yang sedang berlangsung." },
+        { q: "My hobby ___ reading.", a: "is", w: ["are", "am", "be"], s: "Hobi hanya satu, jadi memakai is." },
+        { q: "She ___ to the market yesterday.", a: "went", w: ["go", "goes", "going"], s: "Yesterday menandakan kejadian lampau, bentuk lampau dari go adalah went." },
+        { q: "This bag is ___ than that bag.", a: "cheaper", w: ["cheap", "cheapest", "more cheap"], s: "Membandingkan dua benda memakai cheaper." },
+        { q: "We usually ___ our homework after dinner.", a: "do", w: ["does", "doing", "did"], s: "We memakai bentuk dasar do." },
+      ],
+    },
+    6: {
+      kata: [
+        ["penemuan", "invention"], ["kemerdekaan", "independence"], ["pahlawan", "hero"], ["candi", "temple"],
+        ["budaya", "culture"], ["lingkungan", "environment"], ["sampah", "waste"], ["masyarakat", "society"],
+        ["laut", "sea"], ["hutan", "forest"], ["kesempatan", "opportunity"], ["menjelaskan", "explain"],
+        ["menghemat", "save"], ["menjaga", "protect"], ["sederhana", "simple"], ["beragam", "diverse"],
+      ],
+      kalimat: [
+        { q: "The students ___ the experiment yesterday.", a: "did", w: ["do", "does", "doing"], s: "Yesterday menandakan lampau, bentuk lampau dari do adalah did." },
+        { q: "She ___ been studying since morning.", a: "has", w: ["have", "is", "was"], s: "She memakai has untuk kegiatan yang dimulai di masa lalu dan masih berlanjut." },
+        { q: "If it rains, we ___ at home.", a: "will stay", w: ["stayed", "staying", "stays"], s: "Kalimat pengandaian tipe pertama memakai will untuk akibatnya." },
+        { q: "The temple ___ built in the ninth century.", a: "was", w: ["is", "were", "been"], s: "Candi dibangun di masa lampau, jadi memakai was." },
+        { q: "We should ___ plastic waste to keep the river clean.", a: "reduce", w: ["reduces", "reducing", "reduced"], s: "Setelah should, kata kerja tetap bentuk dasar." },
+        { q: "He asked me where I ___ from.", a: "came", w: ["come", "coming", "comes"], s: "Kalimat tidak langsung mengikuti kejadian lampau, jadi memakai came." },
+      ],
+    },
+  };
+
+  const ENGLISH_MODE_LABEL = {
+    kosakata: "Kosakata",
+    terjemah: "Arti kata",
+    ejaan: "Ejaan",
+    kalimat: "Kalimat",
+    campur: "Campur",
+  };
+
+  function makeWordOptions(answer, pool) {
+    const set = new Set([answer]);
+    shuffle(pool).forEach((word) => {
+      if (set.size >= 4) return;
+      if (word !== answer) set.add(word);
+    });
+    return shuffle([...set]);
+  }
+
+  // Petunjuk kata: jumlah huruf dan huruf pertama. Cukup untuk
+  // membimbing, belum membocorkan jawaban utuh.
+  function wordSteps(answer) {
+    const letters = answer.replace(/\s/g, "");
+    return [
+      `Kata yang dicari terdiri dari ${letters.length} huruf.`,
+      `Huruf pertamanya "${answer[0]}".`,
+      "Baca setiap pilihan dengan suara pelan, lalu pilih yang paling kamu kenal.",
+    ];
+  }
+
+  // Ejaan salah dibuat dengan menukar dua huruf atau membuang satu huruf,
+  // jadi bentuknya mirip dan tidak bisa ditebak dari panjangnya saja.
+  function misspell(word) {
+    const wrong = new Set();
+    const pairs = shuffle(Array.from({ length: Math.max(word.length - 1, 0) }, (_, i) => i));
+    for (const i of pairs) {
+      if (word[i] === word[i + 1] || word[i] === " ") continue;
+      const letters = [...word];
+      [letters[i], letters[i + 1]] = [letters[i + 1], letters[i]];
+      const cand = letters.join("");
+      if (cand !== word) wrong.add(cand);
+    }
+    const spots = shuffle(Array.from({ length: word.length }, (_, i) => i));
+    for (const i of spots) {
+      if (word[i] === " " || word.length < 3) continue;
+      const cand = word.slice(0, i) + word.slice(i + 1);
+      if (cand !== word) wrong.add(cand);
+    }
+    return shuffle([...wrong]).slice(0, 3);
+  }
+
+  function makeEnglish(grade, mode) {
+    const bank = ENGLISH[grade];
+    const bentuk = mode === "campur" ? pick(["kosakata", "terjemah", "ejaan", "kalimat"]) : mode;
+
+    if (bentuk === "kalimat") {
+      const item = pick(bank.kalimat);
+      return {
+        kind: "english",
+        expr: item.q,
+        answer: item.a,
+        options: shuffle([item.a, ...item.w]),
+        steps: [item.s, "Coba setiap pilihan pada bagian kosong, lalu baca kalimatnya utuh."],
+      };
+    }
+
+    const pair = pick(bank.kata);
+    const [kata, english] = pair;
+
+    if (bentuk === "terjemah") {
+      return {
+        kind: "english",
+        expr: `Arti kata "${english}" dalam bahasa Indonesia adalah`,
+        answer: kata,
+        options: makeWordOptions(kata, bank.kata.map((item) => item[0])),
+        steps: wordSteps(kata),
+      };
+    }
+
+    if (bentuk === "ejaan") {
+      // Pengecoh ejaan diambil dari kata yang sama (huruf ditukar atau
+      // dibuang) supaya pilihannya mirip semua. Kata lain hanya dipakai
+      // kalau variasi yang terbentuk belum cukup tiga.
+      const options = [english, ...misspell(english)];
+      if (options.length < 4) {
+        shuffle(bank.kata.map((item) => item[1])).forEach((word) => {
+          if (options.length < 4 && !options.includes(word)) options.push(word);
+        });
+      }
+      return {
+        kind: "english",
+        expr: `Ejaan yang benar untuk "${kata}" adalah`,
+        answer: english,
+        options: shuffle(options),
+        steps: wordSteps(english),
+      };
+    }
+
+    return {
+      kind: "english",
+      expr: `Bahasa Inggris dari "${kata}" adalah`,
+      answer: english,
+      options: makeWordOptions(english, bank.kata.map((item) => item[1])),
+      steps: wordSteps(english),
+    };
+  }
+
   /* ================= SOAL ================= */
 
   function makeAdd(d) {
+    // Sejak kelas 4, sesekali muncul penjumlahan dengan bilangan
+    // negatif supaya anak mengenal arah hitung melewati nol.
+    if (d.neg && Math.random() < 0.34) {
+      const batas = Math.min(d.add, 20);
+      const a = -rnd(2, batas);
+      const b = rnd(2, batas);
+      const hasil = a + b;
+      return {
+        kind: "tambah",
+        a,
+        b,
+        neg: true,
+        expr: `${fmt(a)} + ${b}`,
+        answer: hasil,
+        steps: [
+          `Mulai dari ${fmt(a)}, lalu hitung maju ${b} langkah melewati nol.`,
+          `Angka negatif ditambah angka positif berarti bergerak ke kanan pada garis bilangan.`,
+          `Hasilnya ${hasil}.`,
+        ],
+      };
+    }
+
     const a = rnd(1, d.add - 1);
     const b = rnd(1, d.add - a);
     return {
@@ -235,6 +507,43 @@
   }
 
   function makeSub(d) {
+    if (d.neg && Math.random() < 0.38) {
+      const batas = Math.min(d.sub, 25);
+      const bentuk = pick(["hasil-negatif", "kurang-negatif"]);
+      if (bentuk === "kurang-negatif") {
+        const a = rnd(1, batas);
+        const b = -rnd(2, batas);
+        return {
+          kind: "kurang",
+          a,
+          b,
+          neg: true,
+          expr: `${a} − (${fmt(b)})`,
+          answer: a - b,
+          steps: [
+            "Mengurangi bilangan negatif sama dengan menambah.",
+            `${a} − (${fmt(b)}) = ${a} + ${Math.abs(b)}.`,
+            `Hasilnya ${a - b}.`,
+          ],
+        };
+      }
+      const a = rnd(1, batas);
+      const b = a + rnd(1, batas);
+      return {
+        kind: "kurang",
+        a,
+        b,
+        neg: true,
+        expr: `${a} − ${b}`,
+        answer: a - b,
+        steps: [
+          `Mulai dari ${a}, lalu hitung mundur ${b} langkah.`,
+          `Hitungannya melewati nol, jadi hasilnya bilangan negatif.`,
+          `Jarak dari ${b} ke ${a} adalah ${b - a}, jadi hasilnya −${b - a}.`,
+        ],
+      };
+    }
+
     const a = rnd(2, d.sub);
     const b = rnd(1, a - 1);
     return {
@@ -252,6 +561,25 @@
   }
 
   function makeMul(d) {
+    if (d.negMul && Math.random() < 0.32) {
+      const batas = Math.min(d.mul, 10);
+      const negatif = rnd(2, batas);
+      const positif = rnd(2, batas);
+      return {
+        kind: "kali",
+        a: -negatif,
+        b: positif,
+        neg: true,
+        expr: `(−${negatif}) × ${positif}`,
+        answer: -negatif * positif,
+        steps: [
+          `${negatif} × ${positif} = ${negatif * positif}.`,
+          "Bilangan negatif dikali bilangan positif hasilnya negatif.",
+          `Jadi hasilnya −${negatif * positif}.`,
+        ],
+      };
+    }
+
     const a = d.twoDigit ? rnd(11, 25) : rnd(2, d.mul);
     const b = rnd(2, d.mul);
     const steps = [
@@ -383,7 +711,8 @@
     };
   }
 
-  function makeQuestion(grade, mode) {
+  function makeQuestion(subject, grade, mode) {
+    if (subject === "eng") return makeEnglish(grade, mode);
     const d = LEVEL[grade];
     if (mode === "tambah") return makeAdd(d);
     if (mode === "kurang") return makeSub(d);
@@ -395,17 +724,29 @@
     return pick(pool)(d);
   }
 
-  function makeOptions(answer) {
+  // Pengecoh selalu bilangan bulat dan tidak pernah sama dengan jawaban.
+  // Saat soal memakai bilangan negatif, pilihan negatif ikut ditampilkan,
+  // tetapi dua pengecoh pertama dibuat bertanda sama dengan jawaban agar
+  // soal tidak bisa dijawab hanya dengan melihat tanda minusnya.
+  function makeOptions(answer, allowNeg) {
     const set = new Set([answer]);
-    const offsets = shuffle([1, -1, 2, -2, 3, -3, 4, -4, 10, -10, 20, -20]);
+    const boleh = (v) => Number.isInteger(v) && (allowNeg || v >= 0);
+    const offsets = shuffle([1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 10, -10, 20, -20]);
+    const tanda = answer < 0 ? -1 : 1;
+
+    for (const off of offsets) {
+      if (set.size >= 3) break;
+      const v = answer + off;
+      if (boleh(v) && v * tanda > 0) set.add(v);
+    }
     for (const off of offsets) {
       if (set.size >= 4) break;
       const v = answer + off;
-      if (v >= 0 && Number.isInteger(v)) set.add(v);
+      if (boleh(v)) set.add(v);
     }
     let extra = 5;
     while (set.size < 4) {
-      if (!set.has(answer + extra)) set.add(answer + extra);
+      if (boleh(answer + extra)) set.add(answer + extra);
       extra++;
     }
     return shuffle([...set]);
@@ -428,7 +769,17 @@
 
   function buildFighterCards() {
     el.fighterCards.textContent = "";
+    let grupAktif = "";
+
     Object.entries(FIGHTERS).forEach(([id, fighter]) => {
+      // Judul kelompok ditulis sekali setiap kelompok berganti, jadi
+      // kartu ksatria dan makhluk kecil tetap terpisah dengan jelas.
+      if (fighter.group !== grupAktif) {
+        grupAktif = fighter.group;
+        const judul = FIGHTER_GROUPS.find(([key]) => key === grupAktif);
+        if (judul) el.fighterCards.appendChild(node("p", "fighter-group", judul[1]));
+      }
+
       const label = node("label", "fighter-card");
 
       const input = document.createElement("input");
@@ -635,6 +986,7 @@
     state.aidRows = 0;
 
     closeAid();
+    updateUltimate();
 
     el.verdict.textContent = "";
     el.verdict.className = "verdict";
@@ -647,6 +999,13 @@
 
   function renderEquation(q) {
     el.equation.textContent = "";
+    if (q.kind === "english") {
+      el.equation.className = "equation equation--word";
+      el.equation.textContent = q.expr;
+      return;
+    }
+
+    el.equation.className = "equation";
     const tokens = `${q.expr} = ?`.split(" ");
     tokens.forEach((token, i) => {
       const span = node("span", "tok", token);
@@ -659,15 +1018,33 @@
 
   function renderAnswers(q) {
     el.answers.textContent = "";
-    makeOptions(q.answer).forEach((value, i) => {
-      const btn = node("button", "answer", String(value));
+    const english = q.kind === "english";
+    const options = english ? q.options : makeOptions(q.answer, Boolean(q.neg));
+    el.answers.classList.toggle("answers--words", english);
+
+    options.forEach((value, i) => {
+      const btn = node("button", english ? "answer answer--word" : "answer", fmt(value));
       btn.type = "button";
       btn.dataset.value = String(value);
       btn.dataset.key = String(i + 1);
-      btn.setAttribute("aria-label", `Jawaban ${value}`);
+      btn.setAttribute("aria-label", `Jawaban ${fmt(value)}`);
       btn.addEventListener("click", () => answer(btn, value));
       el.answers.appendChild(btn);
     });
+  }
+
+  /* ================= EFEK RUNTUTAN ================= */
+
+  // Tiga jawaban benar berturut-turut menyalakan tepi arena dan
+  // cahaya di sekitar petarung. Efeknya murni hiasan, kekuatan
+  // serangan tetap mengikuti aturan runtutan di heroDamage().
+  function updateUltimate() {
+    const nyala = state.run >= ULTIMATE_RUN;
+    el.arena.classList.toggle("is-ultimate", nyala);
+    el.streakBadge.hidden = state.run < 2;
+    // teksnya sengaja pendek supaya tidak bertabrakan dengan nomor soal
+    // di sudut kiri arena pada layar sempit
+    el.streakBadge.textContent = `runtutan ${state.run}`;
   }
 
   /* ================= JAWAB ================= */
@@ -678,7 +1055,7 @@
     const isCorrect = value === q.answer;
 
     state.locked = true;
-    state.log.push({ expr: q.expr, answer: q.answer, chosen: value });
+    state.log.push({ expr: q.expr, answer: q.answer, chosen: value, word: q.kind === "english" });
 
     // Hanya tombol yang dipilih yang diberi tanda. Jawaban benar
     // tidak ditampilkan, supaya anak mencoba sendiri dulu.
@@ -699,12 +1076,15 @@
       playAnim(state.enemySprite, "hurt");
       pulseClass(el.arena, "is-shaking", 280);
       floatNumber("enemy", `−${damage}`);
+      updateUltimate();
       setVerdict(
         "ok",
         "Tepat",
-        state.run > 1
-          ? `Serangan ${damage} karena runtutan ${state.run} benar.`
-          : `Serangan ${damage} ke lawan.`,
+        state.run >= ULTIMATE_RUN
+          ? `Serangan penuh ${damage} karena runtutan ${state.run} benar.`
+          : state.run > 1
+            ? `Serangan ${damage} karena runtutan ${state.run} benar.`
+            : `Serangan ${damage} ke lawan.`,
       );
       delay = 1150;
     } else {
@@ -717,7 +1097,8 @@
       playAnim(state.heroSprite, "hurt");
       pulseClass(el.arena, "is-shaking", 280);
       floatNumber("hero", `−${damage}`);
-      setVerdict("bad", "Belum tepat", `Kamu kena ${damage}. Buka bantuan hitung kalau ragu.`);
+      updateUltimate();
+      setVerdict("bad", "Belum tepat", `Kamu kena ${damage}. ${aidLabel()} kalau ragu.`);
       delay = 1650;
     }
 
@@ -731,7 +1112,7 @@
     state.locked = true;
     state.skipped++;
     state.run = 0;
-    state.log.push({ expr: q.expr, answer: q.answer, chosen: null });
+    state.log.push({ expr: q.expr, answer: q.answer, chosen: null, word: q.kind === "english" });
 
     el.answers.querySelectorAll(".answer").forEach((b) => {
       b.disabled = true;
@@ -740,6 +1121,7 @@
     state.heroHp = Math.max(0, state.heroHp - DMG_SKIP);
     setHp("hero");
     floatNumber("hero", `−${DMG_SKIP}`);
+    updateUltimate();
     setVerdict("bad", "Dilewati", `Kamu kehilangan ${DMG_SKIP} nyawa.`);
 
     window.setTimeout(afterRound, 1500);
@@ -749,7 +1131,9 @@
     el.verdict.className = `verdict is-on verdict--${kind}`;
     el.verdict.textContent = "";
     el.verdict.appendChild(node("span", "tag", tag));
-    el.verdict.appendChild(document.createTextNode(text));
+    // spasi dipisah sendiri supaya pembaca layar tidak menyambung
+    // label dan kalimatnya menjadi satu kata
+    el.verdict.appendChild(document.createTextNode(` ${text}`));
   }
 
   function afterRound() {
@@ -801,6 +1185,16 @@
     state.aidDots = [];
     state.aidRows = 0;
 
+    if (q.kind === "english") {
+      buildSteps(q, "Petunjuk kata, bukan jawaban lengkapnya.");
+      return;
+    }
+    // Titik dan tabel nilai tempat tidak cocok untuk bilangan negatif,
+    // jadi soal seperti itu dibimbing lewat langkah hitung.
+    if (q.neg) {
+      buildSteps(q, "Bayangkan garis bilangan, lalu ikuti langkahnya.");
+      return;
+    }
     if ((q.kind === "tambah" || q.kind === "kurang") && q.a + q.b <= DOT_LIMIT) {
       buildDots(q);
       return;
@@ -998,8 +1392,8 @@
     controlBtn("Ulangi", () => rebuildAid(), "quiet");
   }
 
-  function buildSteps(q) {
-    el.aidHint.textContent = "Kerjakan berurutan dari langkah pertama.";
+  function buildSteps(q, hint) {
+    el.aidHint.textContent = hint || "Kerjakan berurutan dari langkah pertama.";
     el.aidModel.hidden = true;
     el.aidSteps.hidden = false;
     q.steps.forEach((line) => el.aidSteps.appendChild(node("li", "", line)));
@@ -1035,10 +1429,10 @@
   function showResult(outcome) {
     showScreen("result");
 
+    const bantuan = state.subject === "eng" ? "bantuan kata" : "bantuan hitung";
     const copy = {
       menang: `Bos tingkat ${state.bossLevel} tumbang. Duel berikutnya bosnya lebih besar: nyawanya bertambah dan jumlah soalnya lebih banyak.`,
-      kalah:
-        "Nyawamu habis lebih dulu, jadi tingkat bos kembali ke satu. Buka bantuan hitung saat ragu, lalu coba lagi.",
+      kalah: `Nyawamu habis lebih dulu, jadi tingkat bos kembali ke satu. Buka ${bantuan} saat ragu, lalu coba lagi.`,
       seri: "Soal sudah habis dan sisa nyawa kalian hampir sama. Ulangi duel untuk menentukan pemenang.",
     };
 
@@ -1049,13 +1443,15 @@
     el.reviewList.textContent = "";
     state.log.forEach((entry) => {
       const li = node("li");
-      li.appendChild(node("span", "review__eq", `${entry.expr} = ?`));
+      li.appendChild(node("span", "review__eq", entry.word ? entry.expr : `${entry.expr} = ?`));
       if (entry.chosen === null) {
         li.appendChild(node("span", "review__mark review__mark--bad", "dilewati"));
       } else if (entry.chosen === entry.answer) {
         li.appendChild(node("span", "review__mark review__mark--ok", "tepat"));
       } else {
-        li.appendChild(node("span", "review__mark review__mark--bad", `kamu pilih ${entry.chosen}`));
+        li.appendChild(
+          node("span", "review__mark review__mark--bad", `kamu pilih ${fmt(entry.chosen)}`),
+        );
       }
       el.reviewList.appendChild(li);
     });
@@ -1169,8 +1565,16 @@
     state.locked = false;
     state.over = false;
     state.questions = [];
+    const dipakai = new Set();
     for (let i = 0; i < state.total; i++) {
-      state.questions.push(makeQuestion(state.grade, state.mode));
+      // Soal yang sama persis tidak diulang dalam satu duel. Kalau bank
+      // soalnya habis, soal lama boleh muncul lagi supaya duel tetap jalan.
+      let q = makeQuestion(state.subject, state.grade, state.mode);
+      for (let coba = 0; coba < 12 && dipakai.has(q.expr); coba++) {
+        q = makeQuestion(state.subject, state.grade, state.mode);
+      }
+      dipakai.add(q.expr);
+      state.questions.push(q);
     }
 
     state.heroSprite = makeSprite(FIGHTERS[state.hero].sheet, false);
@@ -1224,13 +1628,30 @@
 
   /* ================= PREFERENSI ================= */
 
+  const modeList = (subject) => (subject === "eng" ? MODE_ENG : MODE_MATH);
+
+  // Label tombol bantuan mengikuti pelajaran yang sedang dimainkan.
+  const aidLabel = () => (state.subject === "eng" ? "Buka bantuan kata" : "Buka bantuan hitung");
+
+  function setSubject(next) {
+    if (next === state.subject) return;
+    state.modes[state.subject] = state.mode;
+    state.subject = next;
+    state.mode = state.modes[next] || modeList(next)[0];
+    savePrefs();
+    syncInputs();
+    el.aidBtn.textContent = state.subject === "eng" ? "Bantuan kata" : "Bantuan hitung";
+  }
+
   function savePrefs() {
     try {
       localStorage.setItem(
         "petualangan-angka",
         JSON.stringify({
+          subject: state.subject,
           grade: state.grade,
           mode: state.mode,
+          modes: state.modes,
           hero: state.hero,
           streak: state.streak,
         }),
@@ -1245,9 +1666,23 @@
       const raw = localStorage.getItem("petualangan-angka");
       if (!raw) return;
       const prefs = JSON.parse(raw);
+
+      if (prefs.subject === "eng" || prefs.subject === "mtk") state.subject = prefs.subject;
+
+      if (prefs.modes && typeof prefs.modes === "object") {
+        Object.keys(state.modes).forEach((key) => {
+          if (modeList(key).includes(prefs.modes[key])) state.modes[key] = prefs.modes[key];
+        });
+      }
+
       const grade = Number(prefs.grade);
       if (grade >= 1 && grade <= 6) state.grade = grade;
-      if (MODE_IDS.includes(prefs.mode)) state.mode = prefs.mode;
+
+      // mode lama (sebelum ada dua pelajaran) tetap dipakai kalau cocok
+      const mode = prefs.mode;
+      if (modeList(state.subject).includes(mode)) state.modes[state.subject] = mode;
+      state.mode = state.modes[state.subject];
+
       if (Object.prototype.hasOwnProperty.call(FIGHTERS, prefs.hero)) state.hero = prefs.hero;
       const streak = Number(prefs.streak);
       if (Number.isInteger(streak) && streak >= 0 && streak <= STREAK_MAX) state.streak = streak;
@@ -1259,15 +1694,35 @@
   function syncInputs() {
     el.gradeInputs.forEach((input) => {
       input.checked = Number(input.value) === state.grade;
+    });
+    el.subjectInputs.forEach((input) => {
+      input.checked = input.value === state.subject;
+    });
+    el.modeInputs.forEach((input) => {
+      const cocok =
+        input.name === (state.subject === "eng" ? "mode-eng" : "mode-mtk") &&
+        input.value === state.mode;
+      input.checked = cocok;
+    });
+    el.groupMtk.hidden = state.subject !== "mtk";
+    el.groupEng.hidden = state.subject !== "eng";
+    el.aidBtn.textContent = state.subject === "eng" ? "Bantuan kata" : "Bantuan hitung";
+  }
+
+  function bindInputs() {
+    el.gradeInputs.forEach((input) => {
       input.addEventListener("change", () => {
         state.grade = Number(input.value);
         savePrefs();
       });
     });
+    el.subjectInputs.forEach((input) => {
+      input.addEventListener("change", () => setSubject(input.value));
+    });
     el.modeInputs.forEach((input) => {
-      input.checked = input.value === state.mode;
       input.addEventListener("change", () => {
         state.mode = input.value;
+        state.modes[state.subject] = input.value;
         savePrefs();
       });
     });
@@ -1341,6 +1796,7 @@
   /* ================= MULAI ================= */
 
   loadPrefs();
+  bindInputs();
   syncInputs();
   buildFighterCards();
   rollEnemy();

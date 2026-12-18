@@ -214,6 +214,17 @@ input {
   gap: 12px;
 }
 
+/* Judul kelompok memakai satu baris penuh di dalam grid kartu. */
+.fighter-group {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
 .fighter-card {
   position: relative;
   display: flex;
@@ -549,6 +560,53 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
+.arena__streak {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  padding: 1px 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-small);
+  background: var(--sheet);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.arena.is-ultimate .arena__streak {
+  color: var(--ink);
+  background: var(--accent);
+}
+
+/* Cincin runtutan digambar pada lapisan sendiri supaya tidak
+   berebut properti animation dengan getaran arena. */
+.arena::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.arena.is-ultimate::after {
+  animation: ult-ring 1.5s ease-in-out infinite;
+}
+
+@keyframes ult-ring {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 3px rgba(240, 169, 59, 0.5);
+  }
+  50% {
+    box-shadow: inset 0 0 0 7px rgba(240, 169, 59, 0.95);
+  }
+}
+
+.arena.is-ultimate .fighter--hero .sprite {
+  filter: drop-shadow(0 0 7px rgba(240, 169, 59, 0.95));
+}
+
 .arena.is-shaking {
   animation: arena-shake 260ms ease;
 }
@@ -664,6 +722,19 @@ input {
   line-height: 1.1;
 }
 
+/* Soal bahasa Inggris berupa kalimat, jadi ukurannya lebih kecil
+   dan rata tengah sebagai satu blok. */
+.equation--word {
+  display: grid;
+  place-items: center;
+  min-height: 2.9em;
+  font-size: clamp(1.02rem, 4.4vw, 1.26rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.45;
+  font-variant-numeric: normal;
+}
+
 .equation .tok {
   display: inline-block;
   opacity: 0;
@@ -711,6 +782,15 @@ input {
   box-shadow: 4px 4px 0 var(--ink);
   transition: transform var(--step) ease, box-shadow var(--step) ease,
     background var(--step) ease, color var(--step) ease, border-color var(--step) ease;
+}
+
+.answer--word {
+  font-size: clamp(1rem, 4.2vw, 1.16rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+  font-variant-numeric: normal;
+  overflow-wrap: anywhere;
 }
 
 .answer:hover:not(:disabled) {

@@ -1,4 +1,73 @@
 {
+ "hero-bocah": {
+  "h": 128,
+  "max": 8,
+  "rows": {
+   "attack": {
+    "frames": 6,
+    "row": 1
+   },
+   "die": {
+    "frames": 8,
+    "row": 3
+   },
+   "hurt": {
+    "frames": 4,
+    "row": 2
+   },
+   "idle": {
+    "frames": 4,
+    "row": 0
+   }
+  },
+  "w": 128
+ },
+ "hero-bulu": {
+  "h": 128,
+  "max": 8,
+  "rows": {
+   "attack": {
+    "frames": 6,
+    "row": 1
+   },
+   "die": {
+    "frames": 8,
+    "row": 3
+   },
+   "hurt": {
+    "frames": 4,
+    "row": 2
+   },
+   "idle": {
+    "frames": 4,
+    "row": 0
+   }
+  },
+  "w": 128
+ },
+ "hero-gembul": {
+  "h": 128,
+  "max": 8,
+  "rows": {
+   "attack": {
+    "frames": 6,
+    "row": 1
+   },
+   "die": {
+    "frames": 8,
+    "row": 3
+   },
+   "hurt": {
+    "frames": 4,
+    "row": 2
+   },
+   "idle": {
+    "frames": 4,
+    "row": 0
+   }
+  },
+  "w": 128
+ },
  "hero-kapak": {
   "h": 180,
   "max": 7,
