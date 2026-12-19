@@ -173,6 +173,10 @@ input {
   position: relative;
 }
 
+.tile[hidden] {
+  display: none;
+}
+
 .tile input {
   position: absolute;
   inset: 0;

@@ -10,15 +10,15 @@
   // Jumlah soal naik tiap kali menang supaya duel makin panjang,
   // nyawa bos ikut membesar, dan serangan petarung tetap kecil
   // sehingga butuh runtutan jawaban benar untuk merobohkan bos.
-  const TOTAL_BASE = 15;
-  const TOTAL_STEP = 3;
-  const TOTAL_MAX = 27;
+  const TOTAL_BASE = 18;
+  const TOTAL_STEP = 4;
+  const TOTAL_MAX = 34;
   const DOT_LIMIT = 60;
   const HERO_HP = 120;
   const DMG_BASE = 12;
   const DMG_COMBO = 2;
   const DMG_SKIP = 10;
-  const BOSS_HP_STEP = 0.5;
+  const BOSS_HP_STEP = 0.4;
   const BOSS_DMG_STEP = 1;
   const HERO_DMG_STEP = 2;
   const STREAK_MAX = 4;
@@ -28,20 +28,28 @@
   // melihat kapan serangannya sedang penuh.
   const ULTIMATE_RUN = 3;
 
-  const MODE_MATH = ["tambah", "kurang", "kali", "bagi", "campur"];
+  const MODE_MATH = ["tambah", "kurang", "kali", "bagi", "kpk", "fpb", "pecahan", "campur"];
   const MODE_ENG = ["kosakata", "terjemah", "ejaan", "kalimat", "campur"];
+
+  // Jenis soal yang hanya ditawarkan di kelas tertentu. KPK dan FPB
+  // mulai kelas 4, pecahan hanya kelas 6.
+  const MODE_GRADE = {
+    kpk: [4, 5, 6],
+    fpb: [4, 5, 6],
+    pecahan: [6],
+  };
 
   // Batas angka per kelas: add/sub untuk penjumlahan-pengurangan,
   // mul/div untuk tabel perkalian dan pembagian. neg menyalakan
-  // bilangan negatif pada tambah dan kurang (kelas 4 ke atas),
+  // bilangan negatif pada tambah dan kurang (kelas 5 ke atas),
   // negMul menyalakannya pada perkalian.
   const LEVEL = {
-    1: { add: 10, sub: 10, mul: 5, div: 4, twoDigit: false, advanced: false, neg: false, negMul: false },
-    2: { add: 20, sub: 20, mul: 6, div: 6, twoDigit: false, advanced: false, neg: false, negMul: false },
-    3: { add: 50, sub: 50, mul: 10, div: 10, twoDigit: false, advanced: false, neg: false, negMul: false },
-    4: { add: 100, sub: 100, mul: 10, div: 10, twoDigit: true, advanced: false, neg: true, negMul: false },
-    5: { add: 500, sub: 500, mul: 12, div: 12, twoDigit: true, advanced: false, neg: true, negMul: true },
-    6: { add: 1000, sub: 1000, mul: 20, div: 15, twoDigit: true, advanced: true, neg: true, negMul: true },
+    1: { add: 10, sub: 10, mul: 5, div: 4, twoDigit: false, advanced: false, neg: false, negMul: false, faktor: false, pecahan: false },
+    2: { add: 20, sub: 20, mul: 6, div: 6, twoDigit: false, advanced: false, neg: false, negMul: false, faktor: false, pecahan: false },
+    3: { add: 50, sub: 50, mul: 10, div: 10, twoDigit: false, advanced: false, neg: false, negMul: false, faktor: false, pecahan: false },
+    4: { add: 100, sub: 100, mul: 10, div: 10, twoDigit: true, advanced: false, neg: false, negMul: false, faktor: true, pecahan: false },
+    5: { add: 500, sub: 500, mul: 12, div: 12, twoDigit: true, advanced: false, neg: true, negMul: true, faktor: true, pecahan: false },
+    6: { add: 1000, sub: 1000, mul: 20, div: 15, twoDigit: true, advanced: true, neg: true, negMul: true, faktor: true, pecahan: true },
   };
 
   /* ================= PETARUNG ================= */
@@ -751,6 +759,216 @@
     };
   }
 
+  /* ---------- KPK, FPB, dan pecahan (kelas 4 sampai 6) ---------- */
+
+  const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+  const lcm = (a, b) => (a / gcd(a, b)) * b;
+  const kelipatan = (n, batas) => {
+    const list = [];
+    for (let m = n; m <= batas; m += n) list.push(m);
+    return list;
+  };
+  const faktor = (n) => {
+    const list = [];
+    for (let d = 1; d <= n; d++) if (n % d === 0) list.push(d);
+    return list;
+  };
+
+  // Daftar pasangan angka untuk KPK dan FPB, dibuat sekali lalu diundi
+  // tanpa mengulang beberapa pasangan terakhir supaya soal tidak terasa
+  // sama terus dalam satu duel.
+  const daftarPasangan = { kpk: [], fpb: [] };
+  const pasanganBaru = { kpk: [], fpb: [] };
+
+  function isiPasangan(jenis) {
+    if (daftarPasangan[jenis].length) return;
+    const batas = jenis === "kpk" ? 15 : 48;
+    for (let a = 2; a <= batas; a++) {
+      for (let b = 2; b <= batas; b++) {
+        if (a === b) continue;
+        const g = gcd(a, b);
+        if (jenis === "kpk") {
+          const k = lcm(a, b);
+          if (k <= 60 && k > Math.max(a, b)) daftarPasangan[jenis].push([a, b]);
+        } else if (g > 1 && Math.min(a, b) >= 6) {
+          daftarPasangan[jenis].push([Math.min(a, b), Math.max(a, b)]);
+        }
+      }
+    }
+  }
+
+  function ambilPasangan(jenis) {
+    isiPasangan(jenis);
+    const daftar = daftarPasangan[jenis];
+    const baru = pasanganBaru[jenis];
+    for (let coba = 0; coba < 30; coba++) {
+      const pasangan = pick(daftar);
+      const kunci = `${pasangan[0]}-${pasangan[1]}`;
+      if (baru.includes(kunci)) continue;
+      baru.push(kunci);
+      if (baru.length > 8) baru.shift();
+      return pasangan;
+    }
+    return pick(daftar);
+  }
+
+  function makeKpk() {
+    const [a, b] = ambilPasangan("kpk");
+    const kpk = lcm(a, b);
+    const daftarA = kelipatan(a, kpk);
+    const daftarB = kelipatan(b, kpk);
+    return {
+      kind: "kpk",
+      verbal: true,
+      a,
+      b,
+      expr: `KPK dari ${a} dan ${b} adalah`,
+      answer: kpk,
+      steps: [
+        `Kelipatan ${a}: ${daftarA.join(", ")}.`,
+        `Kelipatan ${b}: ${daftarB.join(", ")}.`,
+        `Kelipatan terkecil yang sama adalah ${kpk}, jadi KPK-nya ${kpk}.`,
+      ],
+    };
+  }
+
+  function makeFpb() {
+    const [a, b] = ambilPasangan("fpb");
+    const fpb = gcd(a, b);
+    const faktorA = faktor(a);
+    const faktorB = faktor(b);
+    const sama = faktorA.filter((f) => faktorB.includes(f));
+    return {
+      kind: "fpb",
+      verbal: true,
+      a,
+      b,
+      expr: `FPB dari ${a} dan ${b} adalah`,
+      answer: fpb,
+      steps: [
+        `Faktor ${a}: ${faktorA.join(", ")}.`,
+        `Faktor ${b}: ${faktorB.join(", ")}.`,
+        `Faktor persekutuan: ${sama.join(", ")}. Yang terbesar ${fpb}, jadi FPB-nya ${fpb}.`,
+      ],
+    };
+  }
+
+  // Bentuk pecahan paling sederhana, misalnya 4/8 menjadi 1/2.
+  function pecahanStr(pembilang, penyebut) {
+    const g = gcd(pembilang, penyebut);
+    const p = pembilang / g;
+    const q = penyebut / g;
+    return q === 1 ? String(p) : `${p}/${q}`;
+  }
+
+  // Pilihan jawaban pecahan: jawaban benar ditambah tiga pecahan lain
+  // yang masuk akal, misalnya salah pembilang atau salah penyebut.
+  function pecahanOptions(pembilang, penyebut) {
+    const answer = pecahanStr(pembilang, penyebut);
+    const nilai = (s) => {
+      const [p, q] = s.split("/").map(Number);
+      return q ? p / q : p;
+    };
+    const unik = new Set();
+    const tambah = (p, q) => {
+      if (q < 2 || p < 1 || p >= q) return;
+      const s = pecahanStr(p, q);
+      if (s === answer || unik.has(s)) return;
+      if (Math.abs(nilai(s) - nilai(answer)) < 1e-9) return;
+      unik.add(s);
+    };
+
+    tambah(pembilang + 1, penyebut);
+    tambah(pembilang - 1, penyebut);
+    tambah(pembilang, penyebut + 1);
+    tambah(pembilang, penyebut + 2);
+    tambah(pembilang + 1, penyebut + 1);
+    tambah(pembilang + 2, penyebut);
+    tambah(pembilang, penyebut * 2);
+
+    let coba = 0;
+    while (unik.size < 3 && coba < 80) {
+      coba++;
+      const q = rnd(2, 12);
+      tambah(rnd(1, q - 1), q);
+    }
+
+    return shuffle([answer, ...[...unik].slice(0, 3)]);
+  }
+
+  function makePecahan() {
+    const jenis = pick(["sama", "beda", "kali"]);
+
+    if (jenis === "sama") {
+      const d = pick([4, 5, 6, 8, 10, 12]);
+      const a = rnd(1, d - 3);
+      const b = rnd(1, d - 1 - a);
+      const p = a + b;
+      const answer = pecahanStr(p, d);
+      return {
+        kind: "pecahan",
+        expr: `${a}/${d} + ${b}/${d}`,
+        answer,
+        options: pecahanOptions(p, d),
+        steps: [
+          `Penyebutnya sudah sama, jadi pembilang tinggal dijumlahkan: ${a} + ${b} = ${p}.`,
+          `Hasilnya ${p}/${d}.`,
+          answer === `${p}/${d}`
+            ? "Pecahan itu sudah paling sederhana."
+            : `Pembilang dan penyebut sama-sama dibagi ${gcd(p, d)}, jadi hasilnya ${answer}.`,
+        ],
+      };
+    }
+
+    if (jenis === "beda") {
+      // Penyebut yang satu kelipatan penyebut yang lain, jadi mudah disamakan.
+      const kecil = pick([2, 3, 4, 5]);
+      const besar = kecil * pick([2, 3]);
+      const a = 1;
+      // Pembilang dipilih yang sudah paling sederhana supaya soalnya rapi.
+      let b = rnd(1,besar - 2);
+      let p = a * (besar / kecil) + b;
+      for (let coba = 0; coba < 40 && (gcd(b, besar) !== 1 || p >= besar); coba++) {
+        b = rnd(1, besar - 1);
+        p = a * (besar / kecil) + b;
+      }
+      if (p >= besar) return makePecahan();
+      const answer = pecahanStr(p, besar);
+      return {
+        kind: "pecahan",
+        expr: `${a}/${kecil} + ${b}/${besar}`,
+        answer,
+        options: pecahanOptions(p, besar),
+        steps: [
+          `Samakan penyebutnya dulu. ${besar} dibagi ${kecil} sama dengan ${besar / kecil}, jadi ${a}/${kecil} = ${(a * besar) / kecil}/${besar}.`,
+          `Jumlahkan pembilangnya: ${(a * besar) / kecil} + ${b} = ${p}.`,
+          `Hasilnya ${p}/${besar}${answer === `${p}/${besar}` ? "." : `, disederhanakan menjadi ${answer}.`}`,
+        ],
+      };
+    }
+
+    const b = pick([2, 3, 4, 5]);
+    const d = pick([2, 3, 4, 5]);
+    const a = rnd(1, b - 1);
+    const c = rnd(1, d - 1);
+    const p = a * c;
+    const q = b * d;
+    const answer = pecahanStr(p, q);
+    return {
+      kind: "pecahan",
+      expr: `${a}/${b} × ${c}/${d}`,
+      answer,
+      options: pecahanOptions(p, q),
+      steps: [
+        "Perkalian pecahan: pembilang dikali pembilang, penyebut dikali penyebut.",
+        `${a} × ${c} = ${p} dan ${b} × ${d} = ${q}, jadi ${p}/${q}.`,
+        answer === `${p}/${q}`
+          ? "Pecahan itu sudah paling sederhana."
+          : `Pembilang dan penyebut sama-sama dibagi ${gcd(p, q)}, jadi hasilnya ${answer}.`,
+      ],
+    };
+  }
+
   function makeQuestion(subject, grade, mode) {
     if (subject === "eng") return makeEnglish(grade, mode);
     const d = LEVEL[grade];
@@ -758,8 +976,13 @@
     if (mode === "kurang") return makeSub(d);
     if (mode === "kali") return makeMul(d);
     if (mode === "bagi") return makeDiv(d);
+    if (mode === "kpk") return makeKpk();
+    if (mode === "fpb") return makeFpb();
+    if (mode === "pecahan") return makePecahan();
 
     const pool = [makeAdd, makeSub, makeMul, makeDiv];
+    if (d.faktor) pool.push(makeKpk, makeFpb);
+    if (d.pecahan) pool.push(makePecahan, makePecahan);
     if (d.advanced) pool.push(makeSquare, makeSquare, makePercent, makeMixed, makeMixed);
     return pick(pool)(d);
   }
@@ -1041,7 +1264,7 @@
 
   function renderEquation(q) {
     el.equation.textContent = "";
-    if (q.kind === "english") {
+    if (q.kind === "english" || q.verbal) {
       el.equation.className = "equation equation--word";
       el.equation.textContent = q.expr;
       return;
@@ -1060,12 +1283,13 @@
 
   function renderAnswers(q) {
     el.answers.textContent = "";
-    const english = q.kind === "english";
-    const options = english ? q.options : makeOptions(q.answer, Boolean(q.neg));
-    el.answers.classList.toggle("answers--words", english);
+    // Soal kata dan pecahan sudah membawa daftar pilihannya sendiri.
+    const wordy = Array.isArray(q.options);
+    const options = wordy ? q.options : makeOptions(q.answer, Boolean(q.neg));
+    el.answers.classList.toggle("answers--words", wordy);
 
     options.forEach((value, i) => {
-      const btn = node("button", english ? "answer answer--word" : "answer", fmt(value));
+      const btn = node("button", wordy ? "answer answer--word" : "answer", fmt(value));
       btn.type = "button";
       btn.dataset.value = String(value);
       btn.dataset.key = String(i + 1);
@@ -1273,7 +1497,7 @@
     const isCorrect = value === q.answer;
 
     state.locked = true;
-    state.log.push({ expr: q.expr, answer: q.answer, chosen: value, word: q.kind === "english" });
+    state.log.push({ expr: q.expr, answer: q.answer, chosen: value, word: q.kind === "english" || Boolean(q.verbal) });
 
     // Hanya tombol yang dipilih yang diberi tanda. Jawaban benar
     // tidak ditampilkan, supaya anak mencoba sendiri dulu.
@@ -1330,7 +1554,7 @@
     state.locked = true;
     state.skipped++;
     state.run = 0;
-    state.log.push({ expr: q.expr, answer: q.answer, chosen: null, word: q.kind === "english" });
+    state.log.push({ expr: q.expr, answer: q.answer, chosen: null, word: q.kind === "english" || Boolean(q.verbal) });
 
     el.answers.querySelectorAll(".answer").forEach((b) => {
       b.disabled = true;
@@ -1405,6 +1629,14 @@
 
     if (q.kind === "english") {
       buildSteps(q, "Petunjuk kata, bukan jawaban lengkapnya.");
+      return;
+    }
+    if (q.kind === "kpk" || q.kind === "fpb") {
+      buildSteps(q, "Tulis daftar kelipatan atau faktornya, lalu cari yang cocok.");
+      return;
+    }
+    if (q.kind === "pecahan") {
+      buildSteps(q, "Periksa penyebutnya dulu, lalu ikuti langkahnya.");
       return;
     }
     // Titik dan tabel nilai tempat tidak cocok untuk bilangan negatif,
@@ -1788,7 +2020,7 @@
       // Soal yang sama persis tidak diulang dalam satu duel. Kalau bank
       // soalnya habis, soal lama boleh muncul lagi supaya duel tetap jalan.
       let q = makeQuestion(state.subject, state.grade, state.mode);
-      for (let coba = 0; coba < 12 && dipakai.has(q.expr); coba++) {
+      for (let coba = 0; coba < 24 && dipakai.has(q.expr); coba++) {
         q = makeQuestion(state.subject, state.grade, state.mode);
       }
       dipakai.add(q.expr);
@@ -1847,6 +2079,12 @@
   /* ================= PREFERENSI ================= */
 
   const modeList = (subject) => (subject === "eng" ? MODE_ENG : MODE_MATH);
+
+  // Jenis soal yang terbatas kelasnya hanya ditawarkan di kelas itu.
+  const modeBoleh = (mode, grade) => {
+    const daftar = MODE_GRADE[mode];
+    return !daftar || daftar.includes(grade);
+  };
 
   // Label tombol bantuan mengikuti pelajaran yang sedang dimainkan.
   const aidLabel = () => (state.subject === "eng" ? "Buka bantuan kata" : "Buka bantuan hitung");
@@ -1910,6 +2148,12 @@
   }
 
   function syncInputs() {
+    // Kalau pilihan tersimpan tidak berlaku untuk kelas ini, kembali ke campur.
+    if (!modeBoleh(state.modes.mtk, state.grade)) {
+      state.modes.mtk = "campur";
+      if (state.subject === "mtk") state.mode = "campur";
+      savePrefs();
+    }
     el.gradeInputs.forEach((input) => {
       input.checked = Number(input.value) === state.grade;
     });
@@ -1921,6 +2165,9 @@
         input.name === (state.subject === "eng" ? "mode-eng" : "mode-mtk") &&
         input.value === state.mode;
       input.checked = cocok;
+      // tombol jenis soal yang tidak ada di kelas ini disembunyikan
+      const label = input.closest(".tile");
+      if (label) label.hidden = !modeBoleh(input.value, state.grade);
     });
     el.groupMtk.hidden = state.subject !== "mtk";
     el.groupEng.hidden = state.subject !== "eng";
@@ -1931,6 +2178,7 @@
     el.gradeInputs.forEach((input) => {
       input.addEventListener("change", () => {
         state.grade = Number(input.value);
+        syncInputs();
         savePrefs();
       });
     });
